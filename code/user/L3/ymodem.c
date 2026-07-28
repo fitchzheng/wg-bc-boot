@@ -432,7 +432,10 @@ static uint8_t ymodem_write_meta_status(uint32_t status)
     }
     crc_data = ymodem_crc16((const uint8_t *)&ymodem_soh_first_parsed, sizeof(ymodem_soh_first_parsed) - 2);
 
-    memset(&page, 0xFF, sizeof(page));
+    if (flash_read(FLASH_UPDATE, 0, (uint16_t *)&page) == 0)
+    {
+        memset(&page, 0xFF, sizeof(page));
+    }
     memcpy(&page[0], &ymodem_soh_first_parsed, sizeof(ymodem_soh_first_parsed));
     meta.magic = IAP_META_MAGIC;
     meta.status = status;
@@ -448,15 +451,28 @@ static uint8_t ymodem_write_meta_status(uint32_t status)
 
 static void ymodem_clear_meta(void)
 {
-    memset(&page, 0xFF, sizeof(page));
+    if (flash_read(FLASH_UPDATE, 0, (uint16_t *)&page) == 0)
+    {
+        memset(&page, 0xFF, sizeof(page));
+    }
+    memset(&page[0], 0xFF, sizeof(ymodem_soh_first_parsed));
+    memset(&page[IAP_META_OFFSET], 0xFF, sizeof(iap_meta_t));
     flash_write(FLASH_UPDATE, 0, (uint16_t *)&page);
 }
 
 static uint8_t ymodem_update_page_has_data(void)
 {
-    for (uint32_t i = 0U; i < FLASH_LOGICAL_PAGE_SIZE; i++)
+    for (uint32_t i = 0U; i < sizeof(ymodem_soh_first_parsed); i++)
     {
         if (page[i] != 0xFFU)
+        {
+            return 1U;
+        }
+    }
+
+    for (uint32_t i = 0U; i < sizeof(iap_meta_t); i++)
+    {
+        if (page[IAP_META_OFFSET + i] != 0xFFU)
         {
             return 1U;
         }
@@ -601,9 +617,9 @@ void ymodem_init(void)
         ymodem_clear_meta();
         ymodem_reset_rx(OUTPUT_USART0);
         ymodem_reset_rx(OUTPUT_USART2);
-        boot_iap_can_prepare_restart();
         update_started = 0;
         pending_can_fallback = 0;
+        boot_jump_to_app();
         return;
     }
 
