@@ -13,7 +13,7 @@
 //static uint32_t counter = 0;
 static uint8_t Stack_Addr[4];
 
-// 安全增加计数器（防止溢出）
+// 安全增加计数器（防止溢出�?
 static inline void safe_increment(uint32_t *counter, uint32_t max)
 {
     if (*counter < max)
@@ -41,7 +41,7 @@ uint32_t ymodem_state_next = YMODEM_STA_INIT;
 
 uint8_t usart_link = 0;
 
-// 声明 DMA 环形缓冲（使用 volatile 防止优化丢读）
+// 声明 DMA 环形缓冲（使�?volatile 防止优化丢读�?
 extern volatile uint8_t usart2_rx_buffer[];
 extern volatile uint8_t usart0_rx_buffer[];
 extern uint32_t dma_transfer_number_get(uint32_t periph, uint8_t channel);
@@ -66,11 +66,11 @@ typedef struct
     uint16_t reserved;
 } iap_meta_t;
 
-// 空闲判定阈值：连续空闲 50ms 视为当前帧接收完成
+// 空闲判定阈值：连续空闲 50ms 视为当前帧接收完�?
 #undef YMODEM_IDLE_GAP_MS
 #define YMODEM_IDLE_GAP_MS 50U
 
-// 回复发送队列（按 200ms 间隔发送）
+// 回复发送队列（�?200ms 间隔发送）
 static uint8_t reply_fifo[4];
 static uint8_t reply_head[2], reply_tail[2], reply_len[2];
 static uint16_t reply_wait_ms[2];
@@ -111,7 +111,7 @@ static inline void ymodem_queue_reply(uint8_t c,uint8_t port_com)
     }
 }
 static uint32_t ymodem_usart0_delay = 0;
-// 实际发送一个待回复字节（printf），并启动下一次 50ms 间隔计时
+// 实际发送一个待回复字节（printf），并启动下一�?50ms 间隔计时
 static inline void ymodem_tx_reply_tick(uint8_t port_com)
 {
     if (ymodem_reply_port_is_valid(port_com) == 0U)
@@ -128,12 +128,12 @@ static inline void ymodem_tx_reply_tick(uint8_t port_com)
         return;
     }
 
-    // 发送队首
+    // 发送队�?
     uint8_t c = reply_fifo[reply_head[port_com]];
     reply_head[port_com] = (uint8_t)((reply_head[port_com] + 1) % sizeof(reply_fifo));
     reply_len[port_com]--;
 
-    // 发送
+    // 发�?
     if (port_com == OUTPUT_USART0)
     {
         gpio_set_re(1);
@@ -154,15 +154,15 @@ static inline void ymodem_tx_reply_tick(uint8_t port_com)
         bsp_usart_putc(OUTPUT_USART2, c);
     }
 
-    // 设置下一条回复的最小间隔 50ms
+    // 设置下一条回复的最小间�?50ms
     reply_wait_ms[port_com] = 200;
 }
 
-// 新增：ACK/NAK 统一使用队列发送
+// 新增：ACK/NAK 统一使用队列发�?
 static inline void ymodem_send_ack(uint8_t port_com)
 {
     ymodem_queue_reply(YMODEM_ACK,port_com);
-    // 根据需要重置重试/超时计数
+    // 根据需要重置重�?超时计数
     // ymodem_retry_cnt = 0;
     // ymodem_update_time_dn_cnt = 0;
 }
@@ -174,7 +174,7 @@ static inline void ymodem_send_nak(uint8_t port_com)
     // ymodem_update_time_dn_cnt = 0;
 }
 
-// ========== 补回缺失的静态全局变量与前置声明 ==========
+// ========== 补回缺失的静态全局变量与前置声�?==========
 static uint8_t recv_buffer[RX_MAX_COM][YMODEM_BUFFER_SIZE];
 static uint16_t recv_index[RX_MAX_COM];
 
@@ -185,7 +185,7 @@ static uint8_t can_iap_page[FLASH_LOGICAL_PAGE_SIZE];
 //static uint8_t expect_bt_pn = 0;
 //static uint8_t expect_pkt_pn = 1;
 //static uint32_t flash_index = 0;
-// 新增：记录当前2KB页的前半/后半（0:前半 1:后半）
+// 新增：记录当�?KB页的前半/后半�?:前半 1:后半�?
 //static uint8_t code_half = 0;
 
 //static uint8_t is_updating = 0;
@@ -215,7 +215,7 @@ static uint8_t  can_iap_active = 0;
 //static uint16_t pn_cnt = 0;
 //static uint16_t btpn_cnt = 0;
 
-// 前置声明，避免隐式声明
+// 前置声明，避免隐式声�?
 static void boot_jump_to_app(void);
 
 // === CRC16 Modbus 实现（高位在前） ===
@@ -433,7 +433,10 @@ static uint8_t ymodem_write_meta_status(uint32_t status)
     }
     crc_data = ymodem_crc16((const uint8_t *)&ymodem_soh_first_parsed, sizeof(ymodem_soh_first_parsed) - 2);
 
-    memset(&page, 0xFF, sizeof(page));
+    if (flash_read(FLASH_UPDATE, 0, (uint16_t *)&page) == 0)
+    {
+        memset(&page, 0xFF, sizeof(page));
+    }
     memcpy(&page[0], &ymodem_soh_first_parsed, sizeof(ymodem_soh_first_parsed));
     meta.magic = IAP_META_MAGIC;
     meta.status = status;
@@ -449,8 +452,13 @@ static uint8_t ymodem_write_meta_status(uint32_t status)
 
 static uint8_t ymodem_clear_meta(void)
 {
-    memset(&page, 0xFF, sizeof(page));
-      if (flash_write(FLASH_UPDATE, 0, (uint16_t *)&page) == 0U)
+    if (flash_read(FLASH_UPDATE, 0, (uint16_t *)&page) == 0)
+    {
+        memset(&page, 0xFF, sizeof(page));
+    }
+    memset(&page[0], 0xFF, sizeof(ymodem_soh_first_parsed));
+    memset(&page[IAP_META_OFFSET], 0xFF, sizeof(iap_meta_t));
+    if (flash_write(FLASH_UPDATE, 0, (uint16_t *)&page) == 0U)
     {
         return 0U;
     }
@@ -459,9 +467,17 @@ static uint8_t ymodem_clear_meta(void)
 
 static uint8_t ymodem_update_page_has_data(void)
 {
-    for (uint32_t i = 0U; i < FLASH_LOGICAL_PAGE_SIZE; i++)
+    for (uint32_t i = 0U; i < sizeof(ymodem_soh_first_parsed); i++)
     {
         if (page[i] != 0xFFU)
+        {
+            return 1U;
+        }
+    }
+
+    for (uint32_t i = 0U; i < sizeof(iap_meta_t); i++)
+    {
+        if (page[IAP_META_OFFSET + i] != 0xFFU)
         {
             return 1U;
         }
@@ -624,9 +640,9 @@ void ymodem_init(void)
         ymodem_clear_meta();
         ymodem_reset_rx(OUTPUT_USART0);
         ymodem_reset_rx(OUTPUT_USART2);
-        boot_iap_can_prepare_restart();
         update_started = 0;
         pending_can_fallback = 0;
+        boot_jump_to_app();
         return;
     }
 
@@ -723,7 +739,7 @@ static void ymodem_chk_first(void)
     uint16_t crc_data = ymodem_crc16((const uint8_t *)&ymodem_soh_first_parsed, sizeof(ymodem_soh_first_parsed) - 2);
     if (crc_data == ((uint16_t)ymodem_soh_first_parsed.crc_high << 8 | ymodem_soh_first_parsed.crc_low))
     {
-        // CRC 校验通过，准备接收数据
+        // CRC 校验通过，准备接收数�?
         code_size_byte = swap_endian_u32(ymodem_soh_first_parsed.file_size);
         if ((code_size_byte == 0U) ||
             (code_size_byte > flash_zone[FLASH_APP].size))
@@ -764,7 +780,7 @@ static void ymodem_wait_reply(uint8_t rx_com)
     }
 
     if (reply_len[rx_com] == 0)
-    // 等待回复状态
+    // 等待回复状�?
     if (reply_len[rx_com] == 0)
     {
         ymodem_state = ymodem_state_next;
@@ -825,7 +841,7 @@ static void ymodem_wait_data(void)
     }
     else
     {
-        // 等待数据状态
+        // 等待数据状�?
         for(uint16_t i = 0;i < 2;i++)
         {
             if ((is_recv_cplt[i])&&(usart_link == i))
