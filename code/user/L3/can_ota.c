@@ -13,6 +13,7 @@
 #define CAN_OTA_CMD_START               0xA0U
 #define CAN_OTA_CMD_START_CRC           0xA1U
 #define CAN_OTA_CMD_QUERY               0xA2U
+#define CAN_OTA_CMD_PRODUCT             0xA3U
 #define CAN_OTA_CMD_BLOCK_END           0xB1U
 #define CAN_OTA_CMD_FINISH              0xD0U
 #define CAN_OTA_CMD_ABORT               0xE0U
@@ -44,6 +45,8 @@ static uint32_t image_crc32 = 0U;
 static uint16_t expected_block = 0U;
 static uint16_t total_blocks = 0U;
 static uint16_t reset_delay_ms = 0U;
+static const uint8_t can_ota_product_name[] = "WG-BC1200M";
+
 
 static uint32_t can_ota_read_le32(const uint8_t *data)
 {
@@ -320,6 +323,39 @@ static void can_ota_handle_finish(const uint8_t *data)
     reset_delay_ms = 200U;
 }
 
+static void can_ota_handle_product(const uint8_t *data)
+{
+    uint8_t tx[8] = {0};
+    uint8_t part;
+    uint8_t offset;
+
+    if (data[1] != 0x22U)
+    {
+        can_ota_ack(CAN_OTA_ACK_NAK, CAN_OTA_ERR_PARAM);
+        return;
+    }
+
+    part = data[2];
+    offset = (uint8_t)(part * 4U);
+    if (offset >= (uint8_t)(sizeof(can_ota_product_name) - 1U))
+    {
+        can_ota_ack(CAN_OTA_ACK_NAK, CAN_OTA_ERR_PARAM);
+        return;
+    }
+
+    tx[0] = CAN_OTA_ACK_OK;
+    tx[1] = CAN_OTA_ERR_NONE;
+    tx[2] = CAN_OTA_CMD_PRODUCT;
+    tx[3] = part;
+    for (uint8_t i = 0U; i < 4U; i++)
+    {
+        uint8_t index = (uint8_t)(offset + i);
+        tx[4U + i] = (index < (uint8_t)(sizeof(can_ota_product_name) - 1U)) ? can_ota_product_name[index] : 0U;
+    }
+
+    (void)bsp_can_tx_ext(CAN_OTA_CTRL_TX_ID, tx);
+}
+
 static void can_ota_handle_ctrl(const uint8_t *data)
 {
     switch (data[0])
@@ -332,6 +368,9 @@ static void can_ota_handle_ctrl(const uint8_t *data)
         break;
     case CAN_OTA_CMD_QUERY:
         can_ota_handle_query(data);
+        break;
+    case CAN_OTA_CMD_PRODUCT:
+        can_ota_handle_product(data);
         break;
     case CAN_OTA_CMD_BLOCK_END:
         can_ota_handle_block_end(data);

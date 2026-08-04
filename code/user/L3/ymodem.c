@@ -1070,7 +1070,7 @@ static void ymodem_end_data(void)
 
 static void boot_iap_can_prepare_header(uint32_t image_size, uint32_t image_crc32)
 {
-    const char product[] = "WG-BC1500M";
+    const char product[] = "WG-BC1200M";
     uint16_t crc_data;
 
     memset(&ymodem_soh_first_parsed, 0, sizeof(ymodem_soh_first_parsed));
