@@ -7,28 +7,28 @@
 
 //usart1 串口引脚配置
 #define USART1_TX_PORT GPIO_PORT_B
-#define USART1_TX_PIN  GPIO_PIN_06
+#define USART1_TX_PIN  GPIO_PIN_04
 #define USART1_TX_FUNC GPIO_FUNC_32
 
 #define USART1_RX_PORT GPIO_PORT_B
-#define USART1_RX_PIN  GPIO_PIN_07
+#define USART1_RX_PIN  GPIO_PIN_05
 #define USART1_RX_FUNC GPIO_FUNC_33
 
 #define USART1_PORT    CM_USART1
 
 //usart2 串口引脚配置
-#define USART2_TX_PORT GPIO_PORT_C
-#define USART2_TX_PIN  GPIO_PIN_10
+#define USART2_TX_PORT GPIO_PORT_B
+#define USART2_TX_PIN  GPIO_PIN_06
 #define USART2_TX_FUNC GPIO_FUNC_36
 
-#define USART2_RX_PORT GPIO_PORT_C
-#define USART2_RX_PIN  GPIO_PIN_11
+#define USART2_RX_PORT GPIO_PORT_B
+#define USART2_RX_PIN  GPIO_PIN_07
 #define USART2_RX_FUNC GPIO_FUNC_37
 
 #define USART2_PORT    CM_USART2
 
 //串口波特率
-#define USART1_BAUD 9600
+#define USART1_BAUD 115200
 #define USART2_BAUD 9600
 
 //串口校验位，以下三选一
@@ -47,15 +47,16 @@
 
 #define Usart1_TxBuff_Size  256
 #define Usart1_RxBuff_Size  256
-extern uint8_t USART1_Txbuff[Usart1_TxBuff_Size];
-extern uint8_t USART1_Rxbuff[Usart1_RxBuff_Size];
-extern volatile uint8_t usart0_rx_buffer[Usart1_RxBuff_Size];
-
 #define Usart2_TxBuff_Size  256
 #define Usart2_RxBuff_Size  256
+
+extern uint8_t USART1_Txbuff[Usart1_TxBuff_Size];
+extern uint8_t USART1_Rxbuff[Usart1_RxBuff_Size];
+extern volatile uint8_t usart0_rx_buffer[Usart2_RxBuff_Size];
+
 extern uint8_t USART2_Txbuff[Usart2_TxBuff_Size];
 extern uint8_t USART2_Rxbuff[Usart2_RxBuff_Size];
-extern volatile uint8_t usart2_rx_buffer[Usart2_RxBuff_Size];
+extern volatile uint8_t usart2_rx_buffer[Usart1_RxBuff_Size];
 
 #define USART2_RX_BUFFER_SIZE Usart1_RxBuff_Size
 #define USART2_TX_BUFFER_SIZE Usart1_TxBuff_Size

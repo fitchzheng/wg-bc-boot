@@ -4,11 +4,11 @@
 
 uint8_t USART1_Txbuff[Usart1_TxBuff_Size];
 //uint8_t USART1_Rxbuff[Usart1_RxBuff_Size];
-volatile uint8_t usart0_rx_buffer[Usart1_RxBuff_Size];
+volatile uint8_t usart0_rx_buffer[Usart2_RxBuff_Size];
 
 uint8_t USART2_Txbuff[Usart2_TxBuff_Size];
 //uint8_t USART2_Rxbuff[Usart2_RxBuff_Size];
-volatile uint8_t usart2_rx_buffer[Usart2_RxBuff_Size];
+volatile uint8_t usart2_rx_buffer[Usart1_RxBuff_Size];
 
 uint16_t  Usart1_Rx_Lenth = 0; //接收长度
 uint16_t  Usart1_Rx_Evt = 0;
@@ -24,7 +24,7 @@ uint8_t get_usart1_rx_state(void)
         TMR0_Stop(CM_TMR0_1, TMR0_CH_A);
         Usart1_Rx_Lenth =Usart1_RxBuff_Size - DMA_GetTransCount(USART1_RX_DMA_UNIT,USART1_RX_DMA_CH);
         DMA_ChCmd(USART1_RX_DMA_UNIT, USART1_RX_DMA_CH, DISABLE); //关闭DMA通道
-        DMA_SetDestAddr(USART1_RX_DMA_UNIT,USART1_RX_DMA_CH,(uint32_t)&usart0_rx_buffer[0]);
+        DMA_SetDestAddr(USART1_RX_DMA_UNIT,USART1_RX_DMA_CH,(uint32_t)&usart2_rx_buffer[0]);
         DMA_SetTransCount(USART1_RX_DMA_UNIT, USART1_RX_DMA_CH, Usart1_RxBuff_Size); //设置DMA传输长度
         DMA_ChCmd(USART1_RX_DMA_UNIT, USART1_RX_DMA_CH, ENABLE); //关闭DMA通道
         USART_ClearStatus(USART1_PORT, USART_FLAG_RX_TIMEOUT);
@@ -42,8 +42,8 @@ uint8_t get_usart2_rx_state(void)
         TMR0_Stop(CM_TMR0_1, TMR0_CH_B);
         Usart2_Rx_Lenth =Usart2_RxBuff_Size - DMA_GetTransCount(USART2_RX_DMA_UNIT,USART2_RX_DMA_CH);
         DMA_ChCmd(USART2_RX_DMA_UNIT, USART2_RX_DMA_CH, DISABLE); //关闭DMA通道
-        DMA_SetDestAddr(USART2_RX_DMA_UNIT,USART2_RX_DMA_CH,(uint32_t)&usart2_rx_buffer[0]);
-        DMA_SetTransCount(USART2_RX_DMA_UNIT, USART2_RX_DMA_CH, Usart1_RxBuff_Size); //设置DMA传输长度
+        DMA_SetDestAddr(USART2_RX_DMA_UNIT,USART2_RX_DMA_CH,(uint32_t)&usart0_rx_buffer[0]);
+        DMA_SetTransCount(USART2_RX_DMA_UNIT, USART2_RX_DMA_CH, Usart2_RxBuff_Size); //设置DMA传输长度
         DMA_ChCmd(USART2_RX_DMA_UNIT, USART2_RX_DMA_CH, ENABLE); //关闭DMA通道
         USART_ClearStatus(USART2_PORT, USART_FLAG_RX_TIMEOUT);
         return SET;
@@ -138,7 +138,7 @@ void BSP_Usart1_Init(void)
     
     (void)USART_UART_StructInit(&stcUartInit);
 
-    stcUartInit.u32ClockDiv = USART_CLK_DIV64;
+    stcUartInit.u32ClockDiv = USART_CLK_DIV4;
     stcUartInit.u32CKOutput = USART_CK_OUTPUT_ENABLE;
     stcUartInit.u32Baudrate = USART1_BAUD;
     stcUartInit.u32Parity = USART1_PARITY;
@@ -248,20 +248,19 @@ void bsp_usart_init(void)
 
 void bsp_usart_putc(usart_output_port_t port, uint8_t ch)
 {
-    switch (port)
+    CM_USART_TypeDef *usart = (port == OUTPUT_USART0) ? USART2_PORT : USART1_PORT;
+
+    if ((port != OUTPUT_USART0) && (port != OUTPUT_USART2))
     {
-    case OUTPUT_USART0:
-        while(USART_GetStatus(USART1_PORT, USART_FLAG_TX_EMPTY) == 0);
-        USART1_PORT->TDR = ch;
-        while(USART_GetStatus(USART1_PORT, USART_FLAG_TX_EMPTY) == 0);
-        break;
-    case OUTPUT_USART2:
-        while(USART_GetStatus(USART2_PORT, USART_FLAG_TX_EMPTY) == 0);
-        USART2_PORT->TDR = ch;
-        while(USART_GetStatus(USART2_PORT, USART_FLAG_TX_EMPTY) == 0);
-        break;
-    default:
-        break;
+        return;
+    }
+
+    while (USART_GetStatus(usart, USART_FLAG_TX_EMPTY) == 0U)
+    {
+    }
+    usart->TDR = ch;
+    while (USART_GetStatus(usart, USART_FLAG_TX_EMPTY) == 0U)
+    {
     }
 }
 
@@ -270,21 +269,8 @@ usart_output_port_t g_output_port = OUTPUT_USART0;
 
 int fputc(int ch, FILE *f)
 {
-    switch (g_output_port) 
-    {
-    case OUTPUT_USART0:
-         while(USART_GetStatus(USART1_PORT, USART_FLAG_TX_EMPTY) == 0);
-         USART1_PORT->TDR = (uint8_t)ch;
-         while(USART_GetStatus(USART1_PORT, USART_FLAG_TX_EMPTY) == 0);
-         break;
-    case OUTPUT_USART2:
-         while(USART_GetStatus(USART2_PORT, USART_FLAG_TX_EMPTY) == 0);
-         USART2_PORT->TDR = (uint8_t)ch;
-         while(USART_GetStatus(USART2_PORT, USART_FLAG_TX_EMPTY) == 0);
-         break;
-    default:
-         break;
-    }
-    return 0;
+    (void)f;
+    bsp_usart_putc(g_output_port, (uint8_t)ch);
+    return ch;
 }
 

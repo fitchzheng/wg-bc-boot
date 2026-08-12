@@ -3,8 +3,8 @@
 
 #include "hc32_ll.h"
 
-#define USART0_RX_DMA_CNT DMA_GetTransCount(CM_DMA,DMA_CH1)
-#define USART2_RX_DMA_CNT DMA_GetTransCount(CM_DMA,DMA_CH3)
+#define USART0_RX_DMA_CNT DMA_GetTransCount(CM_DMA,DMA_CH3)
+#define USART2_RX_DMA_CNT DMA_GetTransCount(CM_DMA,DMA_CH1)
 #define USARTX_RX_DMA_CNT(ch) DMA_GetTransCount(CM_DMA,ch)
 
 typedef struct

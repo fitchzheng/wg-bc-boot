@@ -4,20 +4,18 @@
 #include "hc32_ll.h"
 #include "hc32_ll_mcan.h"
 
-#define MCAN_UNIT_SEL                   (1U)
-#define MCAN_PERIPH_CLK                 (FCG1_PERIPH_MCAN1)
-#define MCAN_UNIT                       (CM_MCAN1)
-#define MCAN_CLK_UNIT                   (CLK_MCAN1)
+#define MCAN_UNIT_SEL                   (2U)
+#define MCAN_PERIPH_CLK                 (FCG1_PERIPH_MCAN2)
+#define MCAN_UNIT                       (CM_MCAN2)
+#define MCAN_CLK_UNIT                   (CLK_MCAN2)
 #define MCAN_CLK_SRC                    (CLK_MCANCLK_SYSCLK_DIV3)
 
 #define MCAN_TX_PORT                    (GPIO_PORT_B)
 #define MCAN_TX_PIN                     (GPIO_PIN_09)
-#define MCAN_TX_PIN_FUNC                (GPIO_FUNC_54)
+#define MCAN_TX_PIN_FUNC                (GPIO_FUNC_56)
 #define MCAN_RX_PORT                    (GPIO_PORT_B)
 #define MCAN_RX_PIN                     (GPIO_PIN_08)
-#define MCAN_RX_PIN_FUNC                (GPIO_FUNC_55)
-#define MCAN_PHY_STBY_PORT              (GPIO_PORT_B)
-#define MCAN_PHY_STBY_PIN               (GPIO_PIN_02)
+#define MCAN_RX_PIN_FUNC                (GPIO_FUNC_57)
 
 #define MCAN_STD_FILTER_NUM             (1U)
 #define MCAN_EXT_FILTER_NUM             (1U)

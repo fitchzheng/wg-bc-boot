@@ -47,7 +47,7 @@ void DMA_Usart_Rx1_List_Init(void)
     Usart1_Rx_List.CHCTLx = DMA_INT_ENABLE | DMA_LLP_ENABLE | DMA_LLP_WAIT | DMA_DATAWIDTH_8BIT \
                            |DMA_RPT_NONE | DMA_NON_SEQ_NONE | DMA_DEST_ADDR_INC | DMA_SRC_ADDR_FIX;  
     Usart1_Rx_List.SARx = (uint32_t)(&USART1_PORT->RDR); //源地址
-    Usart1_Rx_List.DARx = (uint32_t)usart0_rx_buffer; //目的地址
+    Usart1_Rx_List.DARx = (uint32_t)usart2_rx_buffer; //目的地址
     Usart1_Rx_List.DTCTLx = ((Usart1_RxBuff_Size<<16) | 1); //blocksize:1，stranscnt：Usart1_RxBuff_Size
     Usart1_Rx_List.RPTx = 0; //源地址和目的地址都不重复
     Usart1_Rx_List.SNSEQCTLx = 0; //源地址非连续传输
@@ -61,7 +61,7 @@ void DMA_Usart_Rx2_List_Init(void)
     Usart2_Rx_List.CHCTLx = DMA_INT_ENABLE | DMA_LLP_ENABLE | DMA_LLP_WAIT | DMA_DATAWIDTH_8BIT \
                            |DMA_RPT_NONE | DMA_NON_SEQ_NONE | DMA_DEST_ADDR_INC | DMA_SRC_ADDR_FIX;  
     Usart2_Rx_List.SARx = (uint32_t)(&USART2_PORT->RDR); //源地址
-    Usart2_Rx_List.DARx = (uint32_t)usart2_rx_buffer; //目的地址
+    Usart2_Rx_List.DARx = (uint32_t)usart0_rx_buffer; //目的地址
     Usart2_Rx_List.DTCTLx = ((Usart2_RxBuff_Size<<16) | 1); //blocksize:1，stranscnt：Usart1_RxBuff_Size
     Usart2_Rx_List.RPTx = 0; //源地址和目的地址都不重复
     Usart2_Rx_List.SNSEQCTLx = 0; //源地址非连续传输

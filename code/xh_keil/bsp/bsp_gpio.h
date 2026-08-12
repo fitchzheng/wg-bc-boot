@@ -23,19 +23,17 @@
 
 typedef enum
 {
-  BUCK_PWMH_A,
   BUCK_PWML_A,
+  BUCK_PWMH_A,
   BOOST_PWML_A,
   BOOST_PWMH_A,
+  GREEN,
   RED,
-  Green,
-  BLED1,
-  BLED2,
-  BOOST_PWMH_B,
   BOOST_PWML_B,
-  BUCK_PWMH_B,
+  BOOST_PWMH_B,
   BUCK_PWML_B,
-  LEDS,
+  BUCK_PWMH_B,
+  FAN_PWM,
   RE,
   TABLE_MAX,
 } bsp_gpio_table_e;

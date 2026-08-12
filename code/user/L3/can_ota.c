@@ -45,7 +45,7 @@ static uint32_t image_crc32 = 0U;
 static uint16_t expected_block = 0U;
 static uint16_t total_blocks = 0U;
 static uint16_t reset_delay_ms = 0U;
-static const uint8_t can_ota_product_name[] = "WG-BC1200M";
+static const uint8_t can_ota_product_name[] = "WG-BC100M";
 
 
 static uint32_t can_ota_read_le32(const uint8_t *data)

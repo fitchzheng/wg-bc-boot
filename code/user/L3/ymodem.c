@@ -8,6 +8,7 @@
 #include "section.h"
 #include "bsp_dma.h"
 #include "wg_com_v2.h"
+#include "bsp_can.h"
 #include "can_ota.h"
 
 //static uint32_t counter = 0;
@@ -139,7 +140,7 @@ static inline void ymodem_tx_reply_tick(uint8_t port_com)
         gpio_set_re(1);
         bsp_usart_putc(OUTPUT_USART0, c);
         ymodem_usart0_delay = 0;
-        while(USART_GetStatus(CM_USART1, USART_FLAG_TX_CPLT) == 0)
+        while(USART_GetStatus(USART2_PORT, USART_FLAG_TX_CPLT) == 0)
         {
             safe_increment(&ymodem_usart0_delay,USART0_DELAY_CONT);
             if(ymodem_usart0_delay >= USART0_DELAY_CONT)
@@ -339,6 +340,30 @@ static uint8_t ymodem_received_crc32_is_ok(void)
     return ((image_crc32_calc ^ 0xFFFFFFFFUL) == image_crc32_expected) ? 1 : 0;
 }
 
+static uint8_t ymodem_product_name_is_valid(void)
+{
+    static const char expected_product_name[] = "WG-BC100M";
+    uint32_t index = 0U;
+
+    for (index = 0U; index < (uint32_t)(sizeof(expected_product_name) - 1U); index++)
+    {
+        if (ymodem_soh_first_parsed.product_name[index] != expected_product_name[index])
+        {
+            return 0U;
+        }
+    }
+
+    for (; index < (uint32_t)sizeof(ymodem_soh_first_parsed.product_name); index++)
+    {
+        if ((ymodem_soh_first_parsed.product_name[index] != '\0') &&
+            (ymodem_soh_first_parsed.product_name[index] != ' '))
+        {
+            return 0U;
+        }
+    }
+
+    return 1U;
+}
 static uint8_t ymodem_load_meta_image_info(void)
 {
     code_size_byte = swap_endian_u32(ymodem_soh_first_parsed.file_size);
@@ -529,31 +554,62 @@ int ymodem_recv_byte(uint8_t byte,uint8_t rx_com)
     return (int)recv_index[rx_com];
 }
 
+typedef void (*boot_app_entry_t)(void);
+
 #define EXAMPLE_PERIPH_WP (LL_PERIPH_GPIO | LL_PERIPH_FCG | LL_PERIPH_PWC_CLK_RMU | \
                        LL_PERIPH_EFM)
+
+static void boot_disable_all_irqs(void)
+{
+    uint32_t index = 0U;
+
+    for (index = 0U; index < 8U; index++)
+    {
+        NVIC->ICER[index] = 0xFFFFFFFFUL;
+        NVIC->ICPR[index] = 0xFFFFFFFFUL;
+    }
+
+    SCB->ICSR = SCB_ICSR_PENDSTCLR_Msk | SCB_ICSR_PENDSVCLR_Msk;
+}
+
 static void boot_jump_to_app(void)
 {
+    boot_app_entry_t app_entry = NULL;
 
     if (ymodem_app_vector_is_valid() != 0U)
     {
+        SysTick->CTRL = 0UL;
+        SysTick->LOAD = 0UL;
+        SysTick->VAL = 0UL;
+
         USART_DeInit(USART1_PORT);
         USART_DeInit(USART2_PORT);
         FCG_Fcg3PeriphClockCmd(FCG3_PERIPH_USART1, DISABLE);
         FCG_Fcg3PeriphClockCmd(FCG3_PERIPH_USART2, DISABLE);
+
+        (void)DMA_ChCmd(CM_DMA, DMA_CH0, DISABLE);
+        (void)DMA_ChCmd(CM_DMA, DMA_CH1, DISABLE);
+        (void)DMA_ChCmd(CM_DMA, DMA_CH2, DISABLE);
+        (void)DMA_ChCmd(CM_DMA, DMA_CH3, DISABLE);
         DMA_Cmd(CM_DMA, DISABLE);
-        DMA_ChCmd(USART1_RX_DMA_UNIT, USART1_RX_DMA_CH, DISABLE); //使能DMA通道
-        DMA_ChCmd(USART2_RX_DMA_UNIT, USART2_RX_DMA_CH, DISABLE); //使能DMA通道
-        GPIO_SetFunc(USART1_TX_PORT,USART1_TX_PIN , USART1_TX_FUNC);
-        GPIO_SetFunc(USART1_RX_PORT,USART1_RX_PIN , USART1_RX_FUNC);
-        GPIO_SetFunc(USART2_TX_PORT,USART2_TX_PIN , USART2_TX_FUNC);
-        GPIO_SetFunc(USART2_RX_PORT,USART2_RX_PIN , USART2_RX_FUNC);
-        SysTick->CTRL  = 0UL;
-        SysTick->LOAD  = 0UL;
-        SysTick->VAL   = 0UL;
+        (void)DMA_UnitDeInit(CM_DMA);
+
+        (void)MCAN_Stop(MCAN_UNIT);
+        (void)MCAN_DeInit(MCAN_UNIT);
+        FCG_Fcg1PeriphClockCmd(MCAN_PERIPH_CLK, DISABLE);
+
+        boot_disable_all_irqs();
+        SCB->VTOR = APP_START_ADDR;
+        __DSB();
+        __ISB();
+
         LL_PERIPH_WP(EXAMPLE_PERIPH_WP);
+        app_entry = (boot_app_entry_t)(uintptr_t)app_reset;
+        __set_CONTROL(0U);
         __set_MSP(app_stack);
-        void (*app_reset_handler)(void) = (void (*)(void))app_reset;
-        app_reset_handler();
+        __DSB();
+        __ISB();
+        app_entry();
     }
     else
     {
@@ -711,7 +767,7 @@ void ymodem_recv_task(void)
     static const ymodem_usart_dma_port_t usart2_port = {
         .dma_buffer = usart2_rx_buffer,
         .buffer_size = USART2_RX_BUFFER_SIZE,
-        .dma_channel = DMA_CH3,
+        .dma_channel = DMA_CH1,
         .rd_idx = &rd_idx2,
         .overflow = &overflow2,
         .idle_ms = &idle2_ms,
@@ -721,7 +777,7 @@ void ymodem_recv_task(void)
     static const ymodem_usart_dma_port_t usart0_port = {
         .dma_buffer = usart0_rx_buffer,
         .buffer_size = USART0_RX_BUFFER_SIZE,
-        .dma_channel = DMA_CH1,
+        .dma_channel = DMA_CH3,
         .rd_idx = &rd_idx0,
         .overflow = &overflow0,
         .idle_ms = &idle0_ms,
@@ -739,6 +795,14 @@ static void ymodem_chk_first(void)
     uint16_t crc_data = ymodem_crc16((const uint8_t *)&ymodem_soh_first_parsed, sizeof(ymodem_soh_first_parsed) - 2);
     if (crc_data == ((uint16_t)ymodem_soh_first_parsed.crc_high << 8 | ymodem_soh_first_parsed.crc_low))
     {
+        if (ymodem_product_name_is_valid() == 0U)
+        {
+            ymodem_state_next = YMODEM_STA_WAIT_DATA;
+            ymodem_state = YMODEM_STA_WAIT_REPLY;
+            ymodem_send_nak(usart_link);
+            return;
+        }
+
         // CRC 校验通过，准备接收数�?
         code_size_byte = swap_endian_u32(ymodem_soh_first_parsed.file_size);
         if ((code_size_byte == 0U) ||
@@ -1070,7 +1134,7 @@ static void ymodem_end_data(void)
 
 static void boot_iap_can_prepare_header(uint32_t image_size, uint32_t image_crc32)
 {
-    const char product[] = "WG-BC1200M";
+    const char product[] = "WG-BC100M";
     uint16_t crc_data;
 
     memset(&ymodem_soh_first_parsed, 0, sizeof(ymodem_soh_first_parsed));

@@ -38,8 +38,8 @@ wg_com_v2_product_info_t wg_com_v2_product_info = {
         WG_COM_V2_INIT_U16(('W' << 8) | 'G'),
         WG_COM_V2_INIT_U16(('-' << 8) | 'B'),
         WG_COM_V2_INIT_U16(('C' << 8) | '1'),
-        WG_COM_V2_INIT_U16(('2' << 8) | '0'),
-        WG_COM_V2_INIT_U16(('0' << 8) | 'M'),
+        WG_COM_V2_INIT_U16(('0' << 8) | '0'),
+        WG_COM_V2_INIT_U16(('M' << 8) | ' '),
         WG_COM_V2_INIT_U16((' ' << 8) | ' '),
         WG_COM_V2_INIT_U16((' ' << 8) | ' '),
         WG_COM_V2_INIT_U16((' ' << 8) | ' '),
@@ -286,10 +286,10 @@ static inline void safe_increment(uint32_t *counter, uint32_t max)
 static uint32_t usart0_delay = 0;
 void process_usart_dma_input(const usart_dma_port_t *port)
 {
-    if((USART_GetStatus(CM_USART1, USART_FLAG_FRAME_ERR) == 1) && (port->USARTx == OUTPUT_USART0))
+    if((USART_GetStatus(USART2_PORT, USART_FLAG_FRAME_ERR) == 1) && (port->USARTx == OUTPUT_USART0))
     {
-        USART_SetFirstBit(CM_USART1, USART_CR1_CFE);
-        CM_USART1->CR1 |= USART_CR1_CFE;
+        USART_SetFirstBit(USART2_PORT, USART_CR1_CFE);
+        USART2_PORT->CR1 |= USART_CR1_CFE;
     }
     while (*(port->rx_cnt) != USARTX_RX_DMA_CNT(port->dma_channel))
     {
@@ -338,7 +338,7 @@ void process_usart_dma_input(const usart_dma_port_t *port)
                         bsp_usart_putc(port->USARTx, wg_com_tx_buffer[i]);
                     }
                     usart0_delay = 0;
-                    while(USART_GetStatus(CM_USART1, USART_FLAG_TX_CPLT) == 0)
+                    while(USART_GetStatus(USART2_PORT, USART_FLAG_TX_CPLT) == 0)
                     {
                         safe_increment(&usart0_delay,USART0_DELAY_CONT);
                         if(usart0_delay >= USART0_DELAY_CONT)
@@ -377,7 +377,7 @@ void wg_com_v2_run(void)
         .dma_buffer = usart2_rx_buffer,
         .buffer_size = USART2_RX_BUFFER_SIZE,
 #ifdef HC32F334
-        .dma_channel = DMA_CH3,
+        .dma_channel = DMA_CH1,
 #else
         .dma_channel = DMA_CH2,
 #endif
@@ -392,7 +392,7 @@ void wg_com_v2_run(void)
         .dma_buffer = usart0_rx_buffer,
         .buffer_size = USART0_RX_BUFFER_SIZE,
 #ifdef HC32F334
-        .dma_channel = DMA_CH1,
+        .dma_channel = DMA_CH3,
 #else
         .dma_channel = DMA_CH4,
 #endif

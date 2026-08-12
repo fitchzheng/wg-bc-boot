@@ -43,4 +43,5 @@
 .\output\debug\ymodem.o: ..\user\L3\gpio.h
 .\output\debug\ymodem.o: ..\section\section.h
 .\output\debug\ymodem.o: ..\user\L3\wg_com_v2.h
+.\output\debug\ymodem.o: .\bsp\bsp_can.h
 .\output\debug\ymodem.o: ..\user\L3\can_ota.h

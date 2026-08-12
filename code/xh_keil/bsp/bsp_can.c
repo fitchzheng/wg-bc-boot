@@ -21,18 +21,6 @@ static void McanPinConfig(void)
     GPIO_SetFunc(MCAN_RX_PORT, MCAN_RX_PIN, MCAN_RX_PIN_FUNC);
 }
 
-static void McanPhyEnable(void)
-{
-    stc_gpio_init_t gpio;
-
-    (void)GPIO_StructInit(&gpio);
-    gpio.u16PinState = PIN_STAT_RST;
-    gpio.u16PinDir = PIN_DIR_OUT;
-    GPIO_Init(MCAN_PHY_STBY_PORT, MCAN_PHY_STBY_PIN, &gpio);
-    GPIO_ResetPins(MCAN_PHY_STBY_PORT, MCAN_PHY_STBY_PIN);
-    GPIO_OutputCmd(MCAN_PHY_STBY_PORT, MCAN_PHY_STBY_PIN, ENABLE);
-}
-
 static void McanRestart(void)
 {
     MCAN_AbortTxRequest(MCAN_UNIT, MCAN_TX_PENDING_MASK);
@@ -42,7 +30,6 @@ static void McanRestart(void)
     MCAN_ClearStatus(MCAN_UNIT, MCAN_FLAG_ALL);
     McanInitConfig();
     McanPinConfig();
-    McanPhyEnable();
     MCAN_Start(MCAN_UNIT);
     mcan_soft_fault_ticks = 0U;
     mcan_tx_stall_ticks = 0U;
@@ -174,7 +161,6 @@ void bsp_can_init(void)
     McanCommClockConfig();
     McanInitConfig();
     McanPinConfig();
-    McanPhyEnable();
     MCAN_Start(MCAN_UNIT);
 }
 
