@@ -33,7 +33,7 @@ typedef enum
   BOOST_PWMH_B,
   BUCK_PWML_B,
   BUCK_PWMH_B,
-  FAN_PWM,
+  SOTPOFF,
   RE,
   TABLE_MAX,
 } bsp_gpio_table_e;

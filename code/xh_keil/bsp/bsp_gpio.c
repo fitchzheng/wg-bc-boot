@@ -11,7 +11,7 @@ const bsp_gpio_parm_t bsp_gpio_parm_table[] = {
     GPIO_REG_PARM(BOOST_PWMH_B, GPIO_PORT_A, 09, OUT_PP, 0),
     GPIO_REG_PARM(BUCK_PWML_B , GPIO_PORT_A, 10, OUT_PP, 0),
     GPIO_REG_PARM(BUCK_PWMH_B , GPIO_PORT_A, 11, OUT_PP, 0),
-    GPIO_REG_PARM(FAN_PWM     , GPIO_PORT_A, 12, OUT_PP, 0),
+    GPIO_REG_PARM(SOTPOFF     , GPIO_PORT_A, 12, OUT_PP, 1),
     GPIO_REG_PARM(RE          , GPIO_PORT_F, 03, OUT_PP, 0),
 };
 
