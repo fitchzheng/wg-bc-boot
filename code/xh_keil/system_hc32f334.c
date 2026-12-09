@@ -91,6 +91,12 @@ __NO_INIT uint32_t HRC_VALUE;
  */
 void SystemInit(void)
 {
+    /* 复位后抢先拉高 PA12(SOTPOFF)，把 APP->BOOT 软复位高阻掉电窗口从 ~6.2 ms 压至 ~10 us。 */
+    CM_GPIO->PWPR = 0xA501U;
+    CM_GPIO->POSRA = (uint16_t)(1U << 12U);
+    CM_GPIO->PCRA12 = (uint16_t)(GPIO_PCR_POUT | GPIO_PCR_POUTE | GPIO_PCR_DRV_1);
+    CM_GPIO->PWPR = 0xA500U;
+
     /* FPU settings */
 #if (__FPU_PRESENT == 1) && (__FPU_USED == 1)
     SCB->CPACR |= ((3UL << 20) | (3UL << 22)); /* set CP10 and CP11 Full Access */
